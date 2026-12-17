@@ -12,9 +12,13 @@ let liveFetchPromise=null;
 function clean(value=""){
   return value
     .replace(/<img[^>]*alt=["']([^"']*)["'][^>]*>/gi," $1 ")
+    .replace(/<\/(?:span|div|a|strong|b|i|small|em)>/gi," ")
     .replace(/<[^>]*>/g," ")
     .replace(/&nbsp;|&#160;/gi," ")
-    .replace(/&times;/gi,"×")
+    .replace(/&mdash;|&#8212;|&#x2014;/gi," — ")
+    .replace(/&ndash;|&#8211;|&#x2013;/gi," – ")
+    .replace(/&check;|&#10003;|&#x2713;/gi," ✓ ")
+    .replace(/&times;|&#215;|&#xD7;/gi,"×")
     .replace(/&amp;/gi,"&")
     .replace(/&#39;|&apos;/gi,"'")
     .replace(/&quot;/gi,'"')
