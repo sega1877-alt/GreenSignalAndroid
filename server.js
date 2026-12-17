@@ -59,7 +59,7 @@ function parseSpinLogs(html){
   return {sourceTime:stamp,rounds:rows};
 }
 async function getLiveRounds(){
-  if(Date.now()-liveCache.at<25000 && liveCache.at) return liveCache;
+  if(Date.now()-liveCache.at<5000 && liveCache.at) return liveCache;
   if(liveFetchPromise) return liveFetchPromise;
   liveFetchPromise=(async()=>{
     try{
