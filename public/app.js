@@ -11,3 +11,36 @@ $("roundForm").addEventListener("submit",e=>{e.preventDefault();const at=$("roun
 function cell(x){return '"'+String(x??"").replaceAll('"','""')+'"'}$("exportBtn").addEventListener("click",()=>{const rows=[["round_id","outcome","top_slot","at"],...rounds.map(r=>[r.round_id,outcome(r),r.top_slot,r.at])];const blob=new Blob(["\ufeff"+rows.map(row=>row.map(cell).join(";")).join("\n")],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crazy-time-history.csv";a.click();URL.revokeObjectURL(a.href)});
 $("importFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const lines=(await f.text()).replace(/^\uFEFF/,"").trim().split(/\r?\n/),sep=lines[0].includes(";")?";":",",parse=line=>line.split(sep).map(x=>x.replace(/^"|"$/g,"").replaceAll('""','"')),head=parse(lines.shift()).map(x=>x.trim().toLowerCase());const incoming=lines.map(line=>{const v=parse(line),o=Object.fromEntries(head.map((h,i)=>[h,v[i]]));return {round_id:o.round_id||o.id||crypto.randomUUID(),outcome:o.outcome||o.result,top_slot:o.top_slot||o.multiplier,at:o.at||o.timestamp}}).filter(r=>labels.includes(outcome(r)));const map=new Map(rounds.map(r=>[String(r.round_id),r]));incoming.forEach(r=>map.set(String(r.round_id),r));rounds=[...map.values()].slice(0,500);save();render();$("notice").textContent="Импортировано записей: "+incoming.length+"."}catch(err){$("notice").className="notice error";$("notice").textContent="Ошибка CSV: "+err.message}e.target.value=""});
 $("clearBtn").addEventListener("click",()=>{if(confirm("Удалить всю локальную историю? Сначала экспортируйте CSV.")){rounds=[];save();render();$("notice").textContent="История очищена."}});render();
+
+// Automatic public-feed sync: polls only while this dashboard is open.
+let liveSyncBusy=false;
+async function syncLiveFeed(){
+  if(liveSyncBusy || document.hidden) return;
+  liveSyncBusy=true;
+  try{
+    const response=await fetch("/api/live",{cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok || !data.ok) throw new Error(data.error||"Источник временно недоступен");
+    const known=new Set(rounds.map(r=>String(r.round_id)));
+    const fresh=data.rounds.filter(r=>!known.has(String(r.round_id)));
+    if(fresh.length){
+      rounds=[...fresh,...rounds].sort((a,b)=>new Date(b.at||0)-new Date(a.at||0)).slice(0,500);
+      save();
+      render();
+    }
+    const notice=$("notice");
+    notice.className="notice ok";
+    notice.textContent="Автосканирование включено · SpinLogs · проверено "+new Date(data.checkedAt).toLocaleTimeString("ru-RU")+" · новых раундов: "+fresh.length+" · получено записей: "+data.rounds.length+".";
+    const status=document.querySelector(".status span");
+    if(status) status.textContent="Автосканирование · SpinLogs";
+  }catch(error){
+    const notice=$("notice");
+    notice.className="notice";
+    notice.textContent="Автосканирование: источник временно не ответил ("+error.message+"). Повтор через 30 секунд.";
+    const status=document.querySelector(".status span");
+    if(status) status.textContent="Ожидание источника";
+  }finally{liveSyncBusy=false;}
+}
+syncLiveFeed();
+setInterval(syncLiveFeed,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden) syncLiveFeed();});
