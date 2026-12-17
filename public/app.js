@@ -36,7 +36,7 @@ async function syncLiveFeed(){
     const status=document.querySelector(".status span");if(status)status.textContent="Ожидание источника";
   }finally{liveSyncBusy=false;}
 }
-syncLiveFeed();setInterval(syncLiveFeed,5000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncLiveFeed();});
-window.addEventListener("focus",syncLiveFeed);window.addEventListener("online",syncLiveFeed);
-window.addEventListener("pageshow",()=>{if(!document.hidden)syncLiveFeed();});
+if(simulationStartIds!==null){syncLiveFeed();setInterval(syncLiveFeed,5000);}
+document.addEventListener("visibilitychange",()=>{if(simulationStartIds!==null&&!document.hidden)syncLiveFeed();});
+window.addEventListener("focus",()=>{if(simulationStartIds!==null)syncLiveFeed();});window.addEventListener("online",()=>{if(simulationStartIds!==null)syncLiveFeed();});
+window.addEventListener("pageshow",()=>{if(simulationStartIds!==null&&!document.hidden)syncLiveFeed();});
