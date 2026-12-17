@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101522">
+<title>Crazy Time — аналитика</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div><div class="eyebrow">LIVE DATA · MANUAL CONTROL</div><h1>Crazy Time <span>Analytics</span></h1><p>История раундов и статистика. Без автоматических ставок.</p></div>
+  <div class="status"><i id="dot"></i><span id="statusText">Проверка подключения…</span></div>
+</header>
+<main>
+  <section class="toolbar card">
+    <div><b>Источник данных</b><small id="sourceInfo">GameData365 · Crazy Time</small></div>
+    <button id="syncBtn">Обновить историю</button>
+    <button class="secondary" id="exportBtn">Экспорт CSV</button>
+    <label class="secondary filebtn">Импорт CSV<input id="importFile" type="file" accept=".csv,text/csv"></label>
+  </section>
+  <div id="notice" class="notice">Для подключения добавьте бесплатный API-ключ GameData365 в переменную окружения <code>GAMEDATA365_API_KEY</code> на сервере.</div>
+  <section class="stats">
+    <article class="card"><small>Раундов в базе</small><strong id="total">0</strong><span>локальная история</span></article>
+    <article class="card"><small>Выпало 1 или 2</small><strong id="hitRate">—</strong><span id="hitCount">ожидаются данные</span></article>
+    <article class="card"><small>Баланс стратегии</small><strong id="profit">0 ₽</strong><span>30 ₽ на 1 + 20 ₽ на 2</span></article>
+    <article class="card"><small>Последний результат</small><strong id="last">—</strong><span id="lastAt">нет данных</span></article>
+  </section>
+  <section class="grid">
+    <article class="card">
+      <div class="sectionhead"><div><h2>Частота секторов</h2><small>По сохранённым раундам</small></div></div>
+      <div id="bars" class="bars"><p class="empty">Пока нет раундов. Нажмите «Обновить историю».</p></div>
+    </article>
+    <article class="card">
+      <div class="sectionhead"><div><h2>Стратегия 30 / 20</h2><small>Расчёт по фактическим результатам</small></div></div>
+      <div class="formula"><div><span>Выпала 1</span><b class="good">+10 ₽</b></div><div><span>Выпала 2</span><b class="good">+10 ₽</b></div><div><span>Другой сектор</span><b class="bad">−50 ₽</b></div></div>
+      <div class="muted">Учитывается только базовая выплата 1/2. Top Slot и бонусные выплаты не включены, если источник их не передал.</div>
+      <div class="sectionhead sub"><h2>Top Slot</h2><small>Множители из данных провайдера</small></div>
+      <div id="topSlots" class="topslots">Пока нет данных Top Slot.</div>
+    </article>
+  </section>
+  <section class="card">
+    <div class="sectionhead"><div><h2>Последние раунды</h2><small>Сохранённые результаты · время UTC от источника</small></div><span id="updated" class="muted"></span></div>
+    <div class="tablewrap"><table><thead><tr><th>Раунд</th><th>Результат</th><th>Top Slot</th><th>Время</th><th>Итог схемы</th></tr></thead><tbody id="roundRows"><tr><td colspan="5" class="empty">Нет сохранённых раундов</td></tr></tbody></table></div>
+  </section>
+  <footer>Статистика описывает прошлые результаты и не предсказывает следующий раунд. Игра связана с риском потери денег.</footer>
+</main>
+<script src="/app.js"></script>
+</body></html>
