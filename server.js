@@ -87,13 +87,6 @@ async function getLiveRounds(){
 }
 
 app.get("/api/status",(_req,res)=>res.json({ok:true,mode:"spinlogs-auto"}));
-app.get("/api/bot/analysis",authorizeBot,async(req,res)=>{
-  const data=await getLiveRounds();
-  if(!data.rounds.length)return res.status(502).json({ok:false,error:data.error||"Live feed unavailable",source:"SpinLogs"});
-  const raw=Number(req.query.starting_balance??10000);
-  if(!Number.isFinite(raw)||raw<0||raw>1000000000)return res.status(400).json({ok:false,error:"starting_balance must be between 0 and 1000000000"});
-  res.json({ok:true,checked_at:new Date(data.at).toISOString(),source_time:data.sourceTime,analysis:buildBotAnalysis(data.rounds,raw)});
-});
 app.get("/api/live",async(_req,res)=>{
   const data=await getLiveRounds();
   if(!data.rounds.length) return res.status(502).json({ok:false,error:data.error||"Live feed unavailable",source:"SpinLogs"});
