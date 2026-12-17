@@ -23,8 +23,10 @@ async function syncLiveFeed(){
     if(!response.ok || !data.ok) throw new Error(data.error||"Источник временно недоступен");
     const known=new Set(rounds.map(r=>String(r.round_id)));
     const fresh=data.rounds.filter(r=>!known.has(String(r.round_id)));
-    if(fresh.length){
-      rounds=[...fresh,...rounds].sort((a,b)=>new Date(b.at||0)-new Date(a.at||0)).slice(0,500);
+    const merged=new Map(rounds.map(r=>[String(r.round_id),r]));
+    data.rounds.forEach(r=>merged.set(String(r.round_id),{...(merged.get(String(r.round_id))||{}),...r}));
+    rounds=[...merged.values()].sort((a,b)=>new Date(b.at||0)-new Date(a.at||0)).slice(0,500);
+    if(fresh.length || data.rounds.length){
       save();
       render();
     }
