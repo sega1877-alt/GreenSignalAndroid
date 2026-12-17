@@ -1,51 +1,13 @@
-const KEY="crazy-time-rounds-v2", $=id=>document.getElementById(id);
-const labels=["1","2","5","10","coin_flip","cash_hunt","pachinko","crazy_time"], names={coin_flip:"Coin Flip",cash_hunt:"Cash Hunt",pachinko:"Pachinko",crazy_time:"Crazy Time"};
-let rounds=load();function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch{return []}}function save(){localStorage.setItem(KEY,JSON.stringify(rounds.slice(0,500)))}
-function outcome(r){return String(r.outcome??r.result??"").toLowerCase().replaceAll(" ","_")}function pretty(x){return names[x]||x.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase())}function net(r){const o=typeof r==="string"?r:outcome(r);if(o!=="1"&&o!=="2")return -50;const raw=typeof r==="string"?"":String(r.top_slot||"");const m=typeof r==="object"&&r.top_slot_matched?(Number(raw.match(/(?:x|×)\s*(\d+(?:\.\d+)?)/i)?.[1])||1):1;return o==="1"?30*m-50:40*m-50;}function money(n){return (n>0?"+":"")+n.toLocaleString("ru-RU")+" ₽"}function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function render(){const counts=Object.fromEntries(labels.map(x=>[x,0]));rounds.forEach(r=>{if(counts[outcome(r)]!==undefined)counts[outcome(r)]++});const total=rounds.length,hits=counts["1"]+counts["2"],balance=rounds.reduce((a,r)=>a+net(r),0);
-$("total").textContent=total;$("hitRate").textContent=total?(hits/total*100).toFixed(1)+"%":"—";$("hitCount").textContent=total?hits+" из "+total+" раундов":"добавьте результаты";$("profit").textContent=money(balance);$("profit").className=balance>0?"good":balance<0?"bad":"";const last=rounds[0];$("last").textContent=last?pretty(outcome(last)):"—";$("lastAt").textContent=last?(last.at||"время не указано"):"нет данных";
-$("bars").innerHTML=total?labels.map(x=>{const p=counts[x]/total*100;return '<div class="barrow"><span>'+esc(pretty(x))+'</span><div class="track"><div class="fill" style="width:'+p+'%"></div></div><b>'+p.toFixed(1)+'%</b></div>'}).join(""):'<p class="empty">Добавьте первый раунд.</p>';
-const tops=rounds.map(r=>r.top_slot).filter(Boolean);$("topSlots").innerHTML=tops.length?tops.slice(0,30).map(v=>'<span class="chip">'+esc(v)+'</span>').join(""):"Пока нет данных.";
-$("roundRows").innerHTML=total?rounds.slice(0,100).map((r,i)=>{const o=outcome(r),n=net(r);return '<tr><td>'+esc(r.round_id??(total-i))+'</td><td><span class="pill '+(o==="1"?"one":o==="2"?"two":"")+'">'+esc(pretty(o))+'</span></td><td>'+esc((r.top_slot||"—")+(r.top_slot_matched?" ✓":""))+'</td><td>'+esc(r.at||"—")+'</td><td class="'+(n>0?"good":"bad")+'">'+money(n)+'</td></tr>'}).join(""):'<tr><td colspan="5" class="empty">Нет сохранённых раундов</td></tr>'}
-$("roundForm").addEventListener("submit",e=>{e.preventDefault();const at=$("roundTime").value?new Date($("roundTime").value).toISOString():new Date().toISOString();rounds.unshift({round_id:crypto.randomUUID(),outcome:$("outcome").value,top_slot:$("topSlot").value.trim(),top_slot_matched:$("topMatched").checked,at});rounds=rounds.slice(0,500);save();render();$("topSlot").value="";$("topMatched").checked=false;$("roundTime").value="";$("notice").textContent="Раунд добавлен и сохранён локально."});
-function cell(x){return '"'+String(x??"").replaceAll('"','""')+'"'}$("exportBtn").addEventListener("click",()=>{const rows=[["round_id","outcome","top_slot","at"],...rounds.map(r=>[r.round_id,outcome(r),r.top_slot,r.at])];const blob=new Blob(["\ufeff"+rows.map(row=>row.map(cell).join(";")).join("\n")],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crazy-time-history.csv";a.click();URL.revokeObjectURL(a.href)});
-$("importFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const lines=(await f.text()).replace(/^\uFEFF/,"").trim().split(/\r?\n/),sep=lines[0].includes(";")?";":",",parse=line=>line.split(sep).map(x=>x.replace(/^"|"$/g,"").replaceAll('""','"')),head=parse(lines.shift()).map(x=>x.trim().toLowerCase());const incoming=lines.map(line=>{const v=parse(line),o=Object.fromEntries(head.map((h,i)=>[h,v[i]]));return {round_id:o.round_id||o.id||crypto.randomUUID(),outcome:o.outcome||o.result,top_slot:o.top_slot||o.multiplier,top_slot_matched:/^(true|1|yes|matched|✓)$/i.test(o.top_slot_matched||o.matched||""),at:o.at||o.timestamp}}).filter(r=>labels.includes(outcome(r)));const map=new Map(rounds.map(r=>[String(r.round_id),r]));incoming.forEach(r=>map.set(String(r.round_id),r));rounds=[...map.values()].slice(0,500);save();render();$("notice").textContent="Импортировано записей: "+incoming.length+"."}catch(err){$("notice").className="notice error";$("notice").textContent="Ошибка CSV: "+err.message}e.target.value=""});
-$("clearBtn").addEventListener("click",()=>{if(confirm("Удалить всю локальную историю? Сначала экспортируйте CSV.")){rounds=[];save();render();$("notice").textContent="История очищена."}});render();
-
-// Automatic public-feed sync: polls only while this dashboard is open.
-let liveSyncBusy=false;
-async function syncLiveFeed(){
-  if(liveSyncBusy || document.hidden) return;
-  liveSyncBusy=true;
-  try{
-    const response=await fetch("/api/live",{cache:"no-store"});
-    const data=await response.json();
-    if(!response.ok || !data.ok) throw new Error(data.error||"Источник временно недоступен");
-    const known=new Set(rounds.map(r=>String(r.round_id)));
-    const fresh=data.rounds.filter(r=>!known.has(String(r.round_id)));
-    const merged=new Map(rounds.map(r=>[String(r.round_id),r]));
-    data.rounds.forEach(r=>merged.set(String(r.round_id),{...(merged.get(String(r.round_id))||{}),...r}));
-    rounds=[...merged.values()].sort((a,b)=>new Date(b.at||0)-new Date(a.at||0)).slice(0,500);
-    if(fresh.length || data.rounds.length){
-      save();
-      render();
-    }
-    const notice=$("notice");
-    notice.className="notice ok";
-    notice.textContent="Автосканирование включено · SpinLogs · проверено "+new Date(data.checkedAt).toLocaleTimeString("ru-RU")+" · новых раундов: "+fresh.length+" · получено записей: "+data.rounds.length+".";
-    const status=document.querySelector(".status span");
-    if(status) status.textContent="Автосканирование · SpinLogs";
-  }catch(error){
-    const notice=$("notice");
-    notice.className="notice";
-    notice.textContent="Автосканирование: источник временно не ответил ("+error.message+"). Повтор через 30 секунд.";
-    const status=document.querySelector(".status span");
-    if(status) status.textContent="Ожидание источника";
-  }finally{liveSyncBusy=false;}
-}
-syncLiveFeed();
-setInterval(syncLiveFeed,20000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden) syncLiveFeed();});
-window.addEventListener("focus",syncLiveFeed);
-window.addEventListener("online",syncLiveFeed);
-window.addEventListener("pageshow",()=>{if(!document.hidden) syncLiveFeed();});
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101522"><title>Crazy Time — аналитика</title><link rel="stylesheet" href="/style.css"></head>
+<body><header class="top"><div><div class="eyebrow">FREE · NO PAID API</div><h1>Crazy Time <span>Analytics</span></h1><p>История раундов и статистика. Без автоматических ставок.</p></div><div class="status"><i></i><span>Автосканирование · SpinLogs</span></div></header>
+<main><section class="toolbar card"><div><b>Автоматический источник</b><small>SpinLogs · последние раунды и Top Slot · опрос каждые 30 секунд</small></div><a class="action" href="https://spinlogs.com/crazy-time/" target="_blank" rel="noopener">Открыть SpinLogs ↗</a><button class="secondary" id="exportBtn">Экспорт CSV</button><label class="secondary filebtn">Импорт CSV<input id="importFile" type="file" accept=".csv,text/csv"></label></section>
+<div id="notice" class="notice ok">Автосканирование запускается при открытой панели. История сохраняется в этом браузере; для переноса на другое устройство используйте CSV.</div>
+<section class="card entry"><div class="sectionhead"><div><h2>Добавить результат</h2><small>Внесите сектор после завершения раунда</small></div></div><form id="roundForm" class="entryform">
+<label>Сектор<select id="outcome"><option value="1">1</option><option value="2">2</option><option value="5">5</option><option value="10">10</option><option value="coin_flip">Coin Flip</option><option value="cash_hunt">Cash Hunt</option><option value="pachinko">Pachinko</option><option value="crazy_time">Crazy Time</option></select></label>
+<label>Top Slot / множитель<input id="topSlot" placeholder="Например: x5"></label><label class="checklabel"><input id="topMatched" type="checkbox"> Top Slot совпал с сектором</label><label>Время (необязательно)<input id="roundTime" type="datetime-local"></label><button type="submit">Добавить раунд</button></form></section>
+<section class="stats"><article class="card"><small>Раундов в базе</small><strong id="total">0</strong><span>локальная история</span></article><article class="card"><small>Выпало 1 или 2</small><strong id="hitRate">—</strong><span id="hitCount">добавьте результаты</span></article><article class="card"><small>Баланс стратегии</small><strong id="profit">0 ₽</strong><span>30 ₽ на 1 + 20 ₽ на 2</span></article><article class="card"><small>Последний результат</small><strong id="last">—</strong><span id="lastAt">нет данных</span></article></section>
+<section class="grid"><article class="card"><div class="sectionhead"><div><h2>Частота секторов</h2><small>По сохранённым раундам</small></div></div><div id="bars" class="bars"><p class="empty">Добавьте первый раунд.</p></div></article>
+<article class="card"><div class="sectionhead"><div><h2>Стратегия 30 / 20</h2><small>Расчёт по фактическим результатам</small></div></div><div class="formula"><div><span>Выпала 1</span><b class="good">+10 ₽</b></div><div><span>Выпала 2</span><b class="good">+10 ₽</b></div><div><span>Другой сектор</span><b class="bad">−50 ₽</b></div></div><div class="muted">Если Top Slot совпал с выпавшей 1 или 2, множитель учитывается в выплате. Для ручного ввода отметьте совпадение.</div><div class="sectionhead sub"><h2>Top Slot</h2><small>Введённые значения</small></div><div id="topSlots" class="topslots">Пока нет данных.</div></article></section>
+<section class="card"><div class="sectionhead"><div><h2>История раундов</h2><small>До 500 последних записей на этом устройстве</small></div><button class="danger" id="clearBtn" type="button">Очистить историю</button></div><div class="tablewrap"><table><thead><tr><th>Раунд</th><th>Результат</th><th>Top Slot</th><th>Время</th><th>Итог схемы</th></tr></thead><tbody id="roundRows"><tr><td colspan="5" class="empty">Нет сохранённых раундов</td></tr></tbody></table></div></section>
+<footer>История хранится отдельно в каждом браузере. Экспортируйте CSV для резервной копии. Прошлые результаты не предсказывают следующий раунд; игра связана с риском потери денег.</footer></main><script src="/app.js?v=20261217-2"></script></body></html>
