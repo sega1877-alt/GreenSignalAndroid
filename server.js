@@ -55,10 +55,12 @@ function parseSpinLogs(html){
     date.setUTCDate(date.getUTCDate()-dayOffset);
     date.setUTCHours(hh,mm,ss,0);
     const topText=cells[3]||"";
-    const matched=/✓|matched/i.test(topText);
+    const matchedToken=topText.match(/(?:[x×]\s*(\d+(?:\.\d+)?)\s*✓|✓\s*[x×]\s*(\d+(?:\.\d+)?))/i);
+    const topSlotMultiplier=matchedToken?Number(matchedToken[1]||matchedToken[2]):null;
+    const matched=Boolean(matchedToken)||/matched/i.test(topText);
     const topSlot=topText.replace(/\s*(?:✓|matched)\s*/gi,"").trim();
     const at=date.toISOString();
-    rows.push({round_id:"spinlogs-"+at+"-"+outcome,outcome,top_slot:topSlot,top_slot_matched:matched,result_multiplier:cells[2]||"",at,source:"SpinLogs"});
+    rows.push({round_id:"spinlogs-"+at+"-"+outcome,outcome,top_slot:topSlot,top_slot_matched:matched,top_slot_multiplier:topSlotMultiplier,result_multiplier:cells[2]||"",at,source:"SpinLogs"});
   }
   return {sourceTime:stamp,rounds:rows};
 }
