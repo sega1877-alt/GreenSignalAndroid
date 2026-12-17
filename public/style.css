@@ -2,3 +2,5 @@
 .martingale-info{display:block;margin-top:8px;color:var(--cyan);font-size:12px;font-weight:700;line-height:1.5}
 
 .start-button{background:#27b765;color:#062b18;border:1px solid #35d17a;font-weight:900}.start-button.started{background:#596273;color:#f1f4fa;border:1px solid #6b778b}
+
+.start-button.started{background:#d94855;color:#fff0f1;border:1px solid #ff7782;box-shadow:0 0 0 2px #d9485533;font-weight:900}
