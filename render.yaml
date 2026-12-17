@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: crazy-time-panel
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/status
+    envVars:
+      - key: GAMEDATA365_API_KEY
+        sync: false
