@@ -44,5 +44,8 @@ async function syncLiveFeed(){
   }finally{liveSyncBusy=false;}
 }
 syncLiveFeed();
-setInterval(syncLiveFeed,30000);
+setInterval(syncLiveFeed,20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden) syncLiveFeed();});
+window.addEventListener("focus",syncLiveFeed);
+window.addEventListener("online",syncLiveFeed);
+window.addEventListener("pageshow",()=>{if(!document.hidden) syncLiveFeed();});
